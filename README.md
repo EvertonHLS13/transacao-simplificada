@@ -1,33 +1,69 @@
 # 💸 Transação Simplificada
 
-API REST de pagamentos para transferências entre usuários e lojistas.
-Projeto de estudo desenvolvido a partir do **desafio backend Java Júnior do PicPay**.
+API REST de transferências entre usuários e lojistas, desenvolvida a partir do **desafio backend do PicPay** como projeto de estudo.
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-blue)
 ![Docker](https://img.shields.io/badge/Docker-2496ED)
 
-## ✅ Validações do desafio (testadas manualmente)
+## 🔄 Fluxo da transferência
+
+```mermaid
+flowchart TD
+    A[POST /transfer] --> B[Busca pagador e recebedor]
+    B --> C{Pagador é lojista?}
+    C -- Sim --> X[Transferência recusada]
+    C -- Não --> D{Saldo suficiente?}
+    D -- Não --> X
+    D -- Sim --> E{Autorizador aprova?}
+    E -- Não --> X
+    E -- Sim --> F[Atualiza carteiras e registra transação]
+    F --> G[Envia notificação]
+```
+
+## ✅ Regras de negócio (testadas manualmente)
+- CPF/CNPJ e e-mail únicos.
 - Usuários comuns enviam e recebem; lojistas apenas recebem.
-- O saldo é validado antes da transferência.
-- Um serviço externo autoriza a operação.
-- A transferência é transacional, com reversão em caso de falha.
-- A notificação é enviada por um serviço externo.
+- Saldo validado antes da transferência.
+- Consulta a um [autorizador externo](https://util.devi.tools/api/v2/authorize).
+- Operação transacional, com reversão em caso de falha.
+- Notificação por um [serviço externo](https://util.devi.tools/api/v1/notify).
 
-## Tecnologias
-Java 21, Spring Boot, Spring Data JPA, OpenFeign, PostgreSQL, BCrypt, Lombok, Maven e Docker.
+## 🛠️ Tecnologias e escolhas
+| Tecnologia | Uso |
+|---|---|
+| Java 21 e Spring Boot | Base da API REST |
+| Spring Data JPA | Persistência e controle transacional |
+| PostgreSQL | Banco relacional, adequado a operações financeiras |
+| OpenFeign | Clientes HTTP declarativos |
+| BCrypt | Hash das senhas dos dados de teste |
+| Docker Compose | Ambiente com aplicação e banco |
 
-## Arquitetura
-Camadas: controller, service e infrastructure.
+## 📁 Arquitetura em camadas
+- `controller`: entrada HTTP
+- `service`: regras de negócio
+- `infrastructure`: entidades, repositórios, clientes e exceções
 
-## Como executar
-Troque `sua_senha` no `docker-compose.yaml` e rode:
+## 🚀 Como executar
+Pré-requisito: Docker. Troque `sua_senha` no `docker-compose.yaml` e rode:
 
-    docker compose up --build
+```bash
+git clone https://github.com/EvertonHLS13/transacao-simplificada.git
+cd transacao-simplificada
+docker compose up --build
+```
 
-## Dados de teste
-Criados automaticamente quando não há usuários no banco:
+## 📬 Endpoint
+
+```bash
+curl -i -X POST http://localhost:8080/transfer \
+  -H "Content-Type: application/json" \
+  -d '{"value": 100.00, "payer": 1, "payee": 3}'
+```
+
+## 🧪 Dados de teste
+Criados automaticamente em um banco sem usuários:
 
 | ID | Nome | Tipo | Saldo inicial |
 |----|------|------|---------------|
@@ -35,15 +71,12 @@ Criados automaticamente quando não há usuários no banco:
 | 2 | Ana Souza | Comum | 2000.00 |
 | 3 | Loja Exemplo | Lojista | 5000.00 |
 
-## Endpoint
-`POST /transfer`
+## 🔭 Próximos passos
+- Testes unitários e de integração
+- CI com GitHub Actions
+- Notificação assíncrona com mensageria e novas tentativas
+- Documentação com OpenAPI
+- Observabilidade
 
-    {
-      "value": 100.00,
-      "payer": 1,
-      "payee": 2
-    }
-
-
-## Autor
+## 👤 Autor
 [Everton Holanda](https://github.com/EvertonHLS13)
